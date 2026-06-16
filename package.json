@@ -1,0 +1,35 @@
+{
+  "name": "oudad-ai-backend",
+  "version": "0.1.0",
+  "description": "Streaming conversational AI backend for OUDAD AI — the Ultimate Morocco Travel Companion (MVP Feature #1).",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test:stream": "node test-stream.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "oudad",
+    "morocco",
+    "tourism",
+    "chatbot",
+    "ai",
+    "streaming",
+    "sse",
+    "express"
+  ],
+  "author": "OUDAD AI",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@ai-sdk/anthropic": "^3.0.84",
+    "@supabase/supabase-js": "^2.108.2",
+    "ai": "^6.0.206",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1"
+  }
+}
