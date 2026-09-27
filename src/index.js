@@ -5,7 +5,7 @@ const app = createApp();
 
 const server = app.listen(env.port, () => {
   console.log(`🌍  OUDAD AI backend listening on http://localhost:${env.port}`);
-  console.log(`    Model: ${env.ai.model}`);
+  console.log(`    Provider: ${env.ai.provider}  |  Model: ${env.ai.model}`);
   console.log(`    Chat endpoint: POST /api/chat`);
 });
 

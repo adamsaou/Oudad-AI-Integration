@@ -11,6 +11,7 @@ import { supabase } from '../config/supabase.js';
  * @returns {Promise<string|null>}
  */
 export async function saveMessage({ sessionId, role, content }) {
+  if (!supabase) return null; // persistence disabled (no Supabase configured)
   if (!content || !content.trim()) return null;
 
   const { data, error } = await supabase
@@ -34,6 +35,8 @@ export async function saveMessage({ sessionId, role, content }) {
  * @param {number} [limit=50]
  */
 export async function getHistory(sessionId, limit = 50) {
+  if (!supabase) return []; // persistence disabled (no Supabase configured)
+
   const { data, error } = await supabase
     .from('chat_messages')
     .select('role, content, created_at')

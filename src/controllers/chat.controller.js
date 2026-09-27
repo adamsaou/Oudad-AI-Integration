@@ -50,11 +50,22 @@ export async function handleChat(req, res) {
   res.setHeader('X-Accel-Buffering', 'no');
   if (typeof res.flushHeaders === 'function') res.flushHeaders();
 
-  // Abort the upstream LLM call if the client disconnects mid-stream.
+  // Abort the upstream LLM call only if the client genuinely disconnects
+  // mid-stream. We listen on `res`, NOT `req`: after express.json() reads the
+  // (small, fully-buffered) request body, `req`'s 'close' fires immediately —
+  // which would abort the stream before a single token is produced. Guarding
+  // on `writableEnded` means our own res.end() never counts as a disconnect.
   const abortController = new AbortController();
-  req.on('close', () => abortController.abort());
+  res.on('close', () => {
+    if (!res.writableEnded) abortController.abort();
+  });
 
   try {
+    // The AI SDK does NOT throw stream errors into the for-await loop by
+    // default — it delivers them to onError. Capture it so we can surface a
+    // real error to the client instead of an empty, silent stream.
+    let streamError = null;
+
     const result = streamText({
       model: chatModel,
       system: SYSTEM_PROMPT,
@@ -62,8 +73,13 @@ export async function handleChat(req, res) {
       temperature: 0.7,
       maxOutputTokens: 1024,
       abortSignal: abortController.signal,
+      onError: ({ error }) => {
+        streamError = error;
+        console.error('[chat.controller] LLM stream error:', error);
+      },
       // Persist the completed assistant reply once streaming finishes.
       onFinish: async ({ text }) => {
+        if (!text) return;
         await saveMessage({ sessionId, role: 'assistant', content: text }).catch((err) =>
           console.error('[chat.controller] assistant-message persist error:', err)
         );
@@ -73,6 +89,15 @@ export async function handleChat(req, res) {
     // Relay each token delta to the client as it arrives.
     for await (const delta of result.textStream) {
       res.write(`data: ${JSON.stringify({ type: 'chunk', content: delta })}\n\n`);
+    }
+
+    if (streamError) {
+      // The provider failed mid-stream (bad key, quota, etc.).
+      const message =
+        streamError?.responseBody || streamError?.message || 'The AI provider returned an error.';
+      res.write(`data: ${JSON.stringify({ type: 'error', message })}\n\n`);
+      res.end();
+      return;
     }
 
     // Signal completion (both a structured event and the SSE [DONE] sentinel).

@@ -17,17 +17,34 @@ function required(name) {
   return value;
 }
 
+// Supabase is OPTIONAL: with no DB configured the server still streams chat
+// replies — history persistence is simply skipped. This lets you test the AI
+// with only an API key, and add the database later without code changes.
+const supabaseUrl = process.env.SUPABASE_URL?.trim() || null;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || null;
+
+// Which LLM provider to use. Swap with a single env var — no code change.
+const provider = (process.env.AI_PROVIDER || 'google').toLowerCase();
+
+// Sensible default model per provider (override with AI_MODEL).
+const DEFAULT_MODELS = {
+  google: 'gemini-2.5-flash', // fast + free-tier friendly
+  anthropic: 'claude-sonnet-4-6', // strongest Darija/Arabic
+  openai: 'gpt-4o-mini',
+};
+
 export const env = {
   port: Number(process.env.PORT) || 3000,
 
   ai: {
+    provider,
     apiKey: required('AI_PROVIDER_API_KEY'),
-    // Default to Claude Sonnet 4.6: strong Arabic/Darija + fast streaming.
-    model: process.env.AI_MODEL || 'claude-sonnet-4-6',
+    model: process.env.AI_MODEL || DEFAULT_MODELS[provider] || DEFAULT_MODELS.google,
   },
 
   supabase: {
-    url: required('SUPABASE_URL'),
-    serviceRoleKey: required('SUPABASE_SERVICE_ROLE_KEY'),
+    url: supabaseUrl,
+    serviceRoleKey: supabaseKey,
+    enabled: Boolean(supabaseUrl && supabaseKey),
   },
 };
